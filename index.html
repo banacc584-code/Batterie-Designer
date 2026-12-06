@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VESC LispBM Pro Studio (Groq KI)</title>
+  <style>
+    :root {
+      --bg: #0d1017;
+      --card: #151923;
+      --card-2: #10141d;
+      --border: #272e3f;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --green-hover: #059669;
+      --purple: #8b5cf6;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 18px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; display: grid; gap: 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    h1, h2, h3 { margin-top: 0; }
+    h1 { font-size: 1.55rem; margin-bottom: 6px; }
+    h2 { font-size: 1.15rem; margin-bottom: 10px; color: #e2e8f0; }
+    h3 { font-size: 1.02rem; margin-bottom: 8px; color: #93c5fd; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.94rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 11px 16px;
+      font-size: 0.93rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-green { background: var(--green); }
+    .btn-green:hover { background: var(--green-hover); }
+    .btn-purple { background: var(--purple); }
+    .btn-purple:hover { filter: brightness(1.08); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); }
+    .btn-outline:hover { border-color: var(--accent); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .menu-box {
+      background: #101624;
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .field-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 5px; }
+    pre {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #a7f3d0;
+      max-height: 540px;
+    }
+    .box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+    }
+    .review-box {
+      background: #151226;
+      border: 1px solid #4c3b8a;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+      white-space: pre-wrap;
+      font-size: 0.89rem;
+    }
+    .warn {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.83rem;
+      margin-top: 12px;
+    }
+    .status { font-size: 0.82rem; color: #60a5fa; margin-top: 8px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 1. GROQ API & MODELL -->
+  <div class="card">
+    <h1>⚡ VESC LispBM Pro Studio</h1>
+    <div class="sub">Spezialisierter LispBM-Generator mit dynamischem Rückfrage-Menü für Einbaurichtung &amp; Hardware-Daten, automatischem KI-Code-Check und <code>.lisp</code>-Export.</div>
+    <div class="grid-2">
+      <div>
+        <label for="apiKey">Groq API-Key (lokal im Browser gespeichert)</label>
+        <input type="password" id="apiKey" placeholder="gsk_..." />
+      </div>
+      <div>
+        <label for="modelSelect">Groq Modell (automatisch geladen)</label>
+        <select id="modelSelect">
+          <option value="">Bitte zuerst API-Key eingeben...</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-outline" onclick="loadModels()">Modelle laden</button>
+      <button class="btn-outline" onclick="clearKey()">Key löschen</button>
+    </div>
+    <div id="modelStatus" class="status"></div>
+  </div>
+
+  <!-- 2. BASIS-HARDWARE -->
+  <div class="card">
+    <h2>1. Dein Fahrzeug- &amp; VESC-Profil</h2>
+    <div class="grid-2">
+      <div>
+        <label for="profileBatt">Akku-Setup</label>
+        <input type="text" id="profileBatt" value="16S4P 21700 (60V nominal, ca. 60A Dauer)" />
+      </div>
+      <div>
+        <label for="profileMotor">Motor</label>
+        <input type="text" id="profileMotor" value="60H 17x4 10 Zoll Hub-Motor" />
+      </div>
+      <div>
+        <label for="profileVesc">VESC Controller</label>
+        <input type="text" id="profileVesc" value="Flipsky 75200 V2 Pro" />
+      </div>
+      <div>
+        <label for="profileChassis">Fahrzeug / Besonderheiten</label>
+        <input type="text" id="profileChassis" value="Ninebot G30 Rahmen, 70+ km/h + Wheelie Control" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. WUNSCH -> MENÜ -> SKRIPT + REVIEW -->
+  <div class="card">
+    <h2>2. Wunsch eingeben → Rückfrage-Menü ausfüllen → LispBM-Code erhalten</h2>
+    <div class="sub">Schreib einfach, was das Skript tun soll. Im nächsten Schritt fragt dich die KI gezielt nach Dingen, die sie von außen nicht wissen kann (z. B. wie rum der Controller liegt, wohin Kabel/Anschlüsse zeigen, Polpaarzahl, Radgröße und deine Wunsch-Werte).</div>
+
+    <label for="wishInput">Dein Skript-Wunsch</label>
+    <textarea id="wishInput" rows="2" placeholder="z.B.: Erstelle mir eine Wheelie Control mit sicherem Abfangen, Gas-Trigger und 3 Fahrmodi (20 km/h, 40 km/h, offen)"></textarea>
+
+    <div class="actions">
+      <button id="btnBuildMenu" onclick="buildMenu()">Schritt 1: Rückfrage-Menü erstellen</button>
+    </div>
+
+    <!-- DYNAMISCHES MENÜ -->
+    <div id="menuSection" class="menu-box hidden">
+      <h3>📝 Fehlende Infos &amp; Einbaulage eintragen</h3>
+      <p id="menuIntro" class="sub"></p>
+      <div id="menuFields" class="grid-2"></div>
+      <div class="actions">
+        <button id="btnBuildScript" class="btn-green" onclick="buildScriptAndReview()">Schritt 2: Professionelles LispBM-Skript + KI-Check erstellen</button>
+      </div>
+    </div>
+
+    <!-- ERGEBNIS -->
+    <div id="outputSection" class="hidden" style="margin-top:18px;">
+      <div class="actions">
+        <button class="btn-outline" onclick="toggleCodeView()">Skript anzeigen / ausblenden</button>
+        <button class="btn-green" onclick="downloadLisp()">Als .lisp Datei herunterladen</button>
+        <button class="btn-purple" onclick="copyCode()">Code kopieren</button>
+      </div>
+
+      <div id="codeView">
+        <h3>Generiertes LispBM-Skript (.lisp)</h3>
+        <pre id="lispOutput"></pre>
+
+        <h3>KI-Selbstcheck (Einheiten, Richtung &amp; Sicherheit)</h3>
+        <div id="reviewOutput" class="review-box"></div>
+
+        <h3>Funktionsweise &amp; Test-Anleitung</h3>
+        <div id="notesOutput" class="box"></div>
+      </div>
+
+      <div class="warn">
+        <strong>Wichtiger Sicherheitstest:</strong> Vor jeder echten Fahrt das Fahrzeug aufbocken (angetriebenes Rad frei in der Luft), IMU-Winkelrichtung im Realtime-Plot prüfen und Not-Aus / Bremse griffbereit halten.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const apiKeyEl = document.getElementById("apiKey");
+  const modelSelectEl = document.getElementById("modelSelect");
+  const modelStatusEl = document.getElementById("modelStatus");
+
+  apiKeyEl.value = localStorage.getItem("groq_api_key") || "";
+  apiKeyEl.addEventListener("input", () => {
+    const k = apiKeyEl.value.trim();
+    localStorage.setItem("groq_api_key", k);
+    if (k.startsWith("gsk_") && k.length > 20) loadModels();
+  });
+
+  function clearKey() {
+    localStorage.removeItem("groq_api_key");
+    apiKeyEl.value = "";
+    modelSelectEl.innerHTML = '<option value="">Bitte zuerst API-Key eingeben...</option>';
+    modelStatusEl.textContent = "API-Key entfernt.";
+  }
+
+  async function loadModels() {
+    const key = apiKeyEl.value.trim();
+    if (!key) {
+      modelStatusEl.textContent = "Bitte zuerst einen Groq API-Key eingeben.";
+      return;
+    }
+    modelStatusEl.textContent = "Lade verfügbare Modelle...";
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/models", {
+        headers: { "Authorization": `Bearer ${key}` }
+      });
+      if (!res.ok) {
+        modelStatusEl.textContent = "Fehler: " + (await res.text());
+        return;
+      }
+      const data = await res.json();
+      const models = (data.data || [])
+        .map(m => m.id)
+        .filter(id => !/whisper|guard|tts|orpheus|safeguard/i.test(id));
+
+      const score = (id) => {
+        const s = id.toLowerCase();
+        if (s.includes("70b") || s.includes("120b") || s.includes("maverick")) return 100;
+        if (s.includes("qwen") || s.includes("deepseek") || s.includes("32b") || s.includes("scout")) return 85;
+        if (s.includes("8b") || s.includes("instant")) return 50;
+        return 60;
+      };
+      models.sort((a, b) => score(b) - score(a));
+
+      modelSelectEl.innerHTML = "";
+      models.forEach((id, i) => {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = i === 0 ? `${id} (Empfohlen)` : id;
+        modelSelectEl.appendChild(opt);
+      });
+      modelStatusEl.textContent = `✅ ${models.length} Modelle geladen. Aktiv: ${models[0]}`;
+    } catch (err) {
+      modelStatusEl.textContent = "Netzwerkfehler beim Laden der Modelle.";
+    }
+  }
+
+  if (apiKeyEl.value.trim()) loadModels();
+
+  async function groqChat(messages, jsonMode = false, temp = 0.2) {
+    const key = apiKeyEl.value.trim();
+    if (!key) {
+      alert("Bitte oben zuerst deinen Groq API-Key eingeben!");
+      throw new Error("Missing API key");
+    }
+    if (!modelSelectEl.value) await loadModels();
+    const model = modelSelectEl.value;
+
+    const payload = { model, messages, temperature: temp };
+    if (jsonMode) payload.response_format = { type: "json_object" };
+
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${key}`
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      alert("Groq API Fehler: " + txt);
+      throw new Error(txt);
+    }
+    const json = await res.json();
+    return json.choices[0].message.content;
+  }
+
+  function getProfileText() {
+    return [
+      "Akku: " + document.getElementById("profileBatt").value,
+      "Motor: " + document.getElementById("profileMotor").value,
+      "Controller: " + document.getElementById("profileVesc").value,
+      "Fahrzeug/Ziel: " + document.getElementById("profileChassis").value
+    ].join(" | ");
+  }
+
+  let menuFieldsData = [];
+  let savedWish = "";
+
+  // SCHRITT 1: DYNAMISCHES MENÜ MIT REAL-WORLD-FRAGEN
+  async function buildMenu() {
+    const wish = document.getElementById("wishInput").value.trim();
+    if (!wish) {
+      alert("Bitte gib zuerst ein, was dein LispBM-Skript können soll.");
+      return;
+    }
+    savedWish = wish;
+
+    const btn = document.getElementById("btnBuildMenu");
+    btn.disabled = true;
+    btn.textContent = "Erstelle Rückfrage-Menü...";
+
+    const prompt = `Du bist ein erfahrener VESC- und LispBM-Entwickler für E-Scooter und Custom-EVs.
+Fahrzeug-Profil: ${getProfileText()}
+Nutzer-Wunsch: "${wish}"
+
+Erstelle ein gezieltes Rückfrage-Menü (5 bis 9 Felder) mit genau den Angaben, die du für ein sauberes, sicheres LispBM-Skript brauchst – UND stelle besonders Fragen zu Dingen, die eine KI von außen NICHT wissen kann:
+1. Wie der Controller / die IMU im Fahrzeug liegt/gedreht ist und in welche Richtung Kabel/Anschlüsse zeigen (der Nutzer soll das in eigenen Worten beschreiben können, z.B. "liegt flach im Deck, Kabel gehen nach hinten Richtung Motor, Aufkleber oben").
+2. Welche Richtung am Fahrzeug "vorne" und "nach hinten/oben kippen" ist.
+3. Hardware-Daten, die der Nutzer kennt (z.B. Reifendurchmesser in Zoll/mm, Polpaarzahl des Motors falls bekannt oder "unbekannt", max. gewünschter Strom für die Funktion).
+4. Wunschwerte für die Funktion selbst (z.B. Zielwinkel in Grad, Cut-off-Winkel in Grad, Modi/Geschwindigkeiten, Gas-/Trigger-Verhalten).
+
+Antworte ausschließlich als gültiges JSON:
+{
+  "intro": "Kurzer, klarer Satz auf Deutsch, was der Nutzer hier ausfüllen soll (inkl. Hinweis, Einbaurichtung einfach in eigenen Worten zu beschreiben).",
+  "fields": [
+    {
+      "id": "controller_orientation",
+      "label": "Wie liegt der Controller & wohin zeigen Kabel/Anschlüsse?",
+      "type": "text",
+      "default": "Liegt flach im Deck, Motorkabel gehen nach hinten",
+      "placeholder": "Beschreibe in eigenen Worten, wie rum er liegt & wohin die Seiten zeigen",
+      "help": "Eine KI kann nicht sehen, wie der Controller eingebaut ist – beschreibe einfach, wo vorne/hinten/oben/unten oder die Kabel sind."
+    }
+  ]
+}
+Erlaubte field types: "number", "text", "select" (bei select zusätzlich "options": ["...", "..."]).`;
+
+    try {
+      const raw = await groqChat([{ role: "user", content: prompt }], true, 0.25);
+      const parsed = JSON.parse(raw);
+      menuFieldsData = parsed.fields || [];
+
+      document.getElementById("menuIntro").textContent =
+        parsed.intro || "Trage hier die fehlenden Werte und deine Einbaulage ein:";
+
+      const container = document.getElementById("menuFields");
+      container.innerHTML = "";
+
+      menuFieldsData.forEach(f => {
+        const card = document.createElement("div");
+        card.className = "field-card";
+
+        const lbl = document.createElement("label");
+        lbl.textContent = f.label;
+        lbl.setAttribute("for", "mf_" + f.id);
+        card.appendChild(lbl);
+
+        let input;
+        if (f.type === "select" && Array.isArray(f.options)) {
+          input = document.createElement("select");
+          f.options.forEach(opt => {
+            const o = document.createElement("option");
+            o.value = opt;
+            o.textContent = opt;
+            if (String(opt) === String(f.default)) o.selected = true;
+            input.appendChild(o);
+          });
+        } else {
+          input = document.createElement("input");
+          input.type = f.type === "number" ? "number" : "text";
+          input.step = "any";
+          input.value = f.default ?? "";
+          input.placeholder = f.placeholder ?? "";
+        }
+        input.id = "mf_" + f.id;
+        card.appendChild(input);
+
+        if (f.help) {
+          const h = document.createElement("div");
+          h.className = "hint";
+          h.textContent = f.help;
+          card.appendChild(h);
+        }
+
+        container.appendChild(card);
+      });
+
+      document.getElementById("menuSection").classList.remove("hidden");
+    } catch (e) {
+      console.error(e);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Schritt 1: Rückfrage-Menü erstellen";
+    }
+  }
+
+  // SCHRITT 2: LISPBM-SKRIPT GENERIEREN + AUTOMATISCHER KI-SELBSTCHECK
+  async function buildScriptAndReview() {
+    const btn = document.getElementById("btnBuildScript");
+    btn.disabled = true;
+    btn.textContent = "Generiere LispBM-Code & führe KI-Check durch...";
+
+    const answers = {};
+    menuFieldsData.forEach(f => {
+      const el = document.getElementById("mf_" + f.id);
+      if (el) answers[f.label] = el.value;
+    });
+
+    const systemRules = `Du bist ein spezialisierter VESC LispBM-Ingenieur. Schreibe sauberen, gut strukturierten, professionellen LispBM-Code für VESC Firmware.
+Wichtige LispBM- und VESC-Regeln:
+1. (get-imu-rpy) liefert Winkel in RADIANT (nicht Grad!). Wandle immer sauber in Grad um: (* rad (/ 180.0 math-pi)) oder definiere (def 'rad2deg (/ 180.0 math-pi)).
+2. Interpretiere die vom Nutzer beschriebene Einbaurichtung des Controllers/der IMU (z.B. Kabel nach hinten/oben/unten) und baue eine klare Achsen-/Vorzeichen-Konfiguration oben im Skript ein, damit die Richtung nachvollziehbar und leicht anpassbar ist.
+3. Nutze echte, saubere LispBM-Syntax (z.B. define, loopwhile t, sleep, get-imu-rpy, get-imu-gyro, set-current, set-current-rel, get-rpm, conf-set, usw.) ohne erfundene Keywords wie C-style 'continue'.
+4. Baue saubere Sicherheitsgrenzen ein (z.B. max. Winkel-Cutoff, Begrenzung von Strom/Leistung, sanfte Regelung statt abruptem Springen).
+5. Schreibe ausführliche, klare Kommentare auf Deutsch im Code, damit der Nutzer jeden Parameter versteht.`;
+
+    const genPrompt = `${systemRules}
+
+Fahrzeug-Profil: ${getProfileText()}
+Wunsch: "${savedWish}"
+Antworten des Nutzers aus dem Menü:
+${JSON.stringify(answers, null, 2)}
+
+Antworte ausschließlich als gültiges JSON:
+{
+  "lisp_code": "; Vollständiger LispBM Code...",
+  "explanation": "Klare Erklärung auf Deutsch, wie das Skript arbeitet und welche Stellen beim Ständer-Test geprüft werden müssen."
+}`;
+
+    try {
+      const genRaw = await groqChat([
+        { role: "system", content: systemRules },
+        { role: "user", content: genPrompt }
+      ], true, 0.15);
+
+      const genParsed = JSON.parse(genRaw);
+      let code = genParsed.lisp_code || "; Kein Code erzeugt";
+      let notes = genParsed.explanation || "";
+
+      // Zweiter KI-Durchlauf: Kritischer Code-Review
+      const reviewPrompt = `Prüfe das folgende VESC LispBM-Skript kritisch als Senior-Firmware-Engineer.
+Nutzer-Wunsch: "${savedWish}"
+Einbau-/Nutzerangaben: ${JSON.stringify(answers)}
+
+Skript:
+${code}
+
+Prüfe besonders auf:
+- Radiant vs. Grad bei (get-imu-rpy)
+- Plausibilität der Einbaurichtung / Vorzeichen und Sicherheits-Cut-offs
+- Mögliche Endlosschleifen, fehlende sleep-Aufrufe oder ungültige LispBM-Syntax
+- Ob offensichtliche Bugs behoben werden sollten (falls ja, liefere einen korrigierten "improved_code").
+
+Antworte ausschließlich als gültiges JSON:
+{
+  "review_summary": "Ehrlicher, konkreter Check auf Deutsch (was passt, was ist kritisch, was muss auf dem Ständer geprüft werden).",
+  "improved_code": "Falls Verbesserungen nötig sind, hier das verbesserte vollständige LispBM-Skript; sonst leerer String \"\""
+}`;
+
+      const revRaw = await groqChat([
+        { role: "system", content: systemRules },
+        { role: "user", content: reviewPrompt }
+      ], true, 0.15);
+
+      const revParsed = JSON.parse(revRaw);
+      if (revParsed.improved_code && revParsed.improved_code.trim().length > 40) {
+        code = revParsed.improved_code.trim();
+      }
+
+      document.getElementById("lispOutput").textContent = code;
+      document.getElementById("reviewOutput").textContent = revParsed.review_summary || "Kein Review-Text erhalten.";
+      document.getElementById("notesOutput").textContent = notes;
+
+      document.getElementById("outputSection").classList.remove("hidden");
+      document.getElementById("codeView").classList.remove("hidden");
+    } catch (e) {
+      console.error(e);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Schritt 2: Professionelles LispBM-Skript + KI-Check erstellen";
+    }
+  }
+
+  function toggleCodeView() {
+    document.getElementById("codeView").classList.toggle("hidden");
+  }
+
+  function downloadLisp() {
+    const code = document.getElementById("lispOutput").textContent;
+    const blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "vesc_pro_script.lisp";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function copyCode() {
+    const code = document.getElementById("lispOutput").textContent;
+    navigator.clipboard.writeText(code);
+    alert("LispBM-Code kopiert!");
+  }
+</script>
+</body>
+</html>
